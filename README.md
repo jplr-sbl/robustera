@@ -175,7 +175,7 @@ the outcome, and the reason says so. Details: [Concepts](https://saky-semicolon.
 | **Statistics** | row, cluster and block bootstrap; paired differences; Holm and Benjamini–Hochberg; per-gate tests; Wilson intervals; subgroup minimum support |
 | **Metrics** | accuracy, balanced accuracy, F1, precision, recall, AUROC, AUPRC, Brier, NLL, ECE, AURC, MAE, MedAE, RMSE, R² (parity-tested against scikit-learn) |
 | **Reports** | self-contained HTML (no JavaScript), JSON with a schema, CSV, LaTeX, PDF/SVG/PNG figures |
-| **CLI** | `init`, `run`, `validate`, `replay`, `show`, `open`, `compare`, `operators`, `schema`, `version` |
+| **CLI** | `init`, `run`, `validate`, `replay`, `show`, `open`, `compare`, `operators`, `metrics`, `schema`, `version` |
 
 Add your own perturbation by subclassing `robustera.Operator`: see
 [Extending](https://saky-semicolon.github.io/robustera/extending/).

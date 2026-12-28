@@ -555,6 +555,40 @@ def operators(fmt: str = typer.Option("auto", "--format", "-f", help=FORMAT_HELP
 
 
 @app.command(rich_help_panel="More")
+def metrics(fmt: str = typer.Option("auto", "--format", "-f", help=FORMAT_HELP)) -> None:
+    """List registered metrics and their metadata."""
+    from robustera.cli.render import resolve_format
+    from robustera.metrics.registry import METRICS
+
+    out_fmt = resolve_format(fmt)
+
+    def go() -> int:
+        rows = [METRICS.get(name) for name in METRICS]
+        if out_fmt == "json":
+            typer.echo(
+                json.dumps(
+                    [
+                        {
+                            "name": m.name,
+                            "task": m.task,
+                            "direction": m.direction,
+                            "description": m.description,
+                        }
+                        for m in rows
+                    ],
+                    indent=2,
+                )
+            )
+        else:
+            for m in rows:
+                desc = f"\n    {m.description}" if m.description else ""
+                typer.echo(f"{m.name:<22} [{m.task}/{m.direction}]{desc}")
+        return EXIT_PASS
+
+    raise typer.Exit(_guard(go))
+
+
+@app.command(rich_help_panel="More")
 def schema() -> None:
     """Print the JSON Schema of report.json."""
     from robustera.reporting.schema import json_schema

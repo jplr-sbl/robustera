@@ -195,6 +195,44 @@ def test_operators_invalid_format():
     assert "Traceback" not in r.output
 
 
+def test_metrics_format_json():
+    r = runner.invoke(app, ["metrics", "--format", "json"])
+    assert r.exit_code == 0, r.output
+    rows = json.loads(r.stdout)
+    assert isinstance(rows, list) and rows
+    for row in rows:
+        assert set(row) == {"name", "task", "direction", "description"}
+    by_name = {row["name"]: row for row in rows}
+    assert by_name["accuracy"]["task"] == "classification"
+    assert by_name["accuracy"]["direction"] == "higher"
+    assert by_name["rmse"]["task"] == "regression"
+    assert by_name["rmse"]["direction"] == "lower"
+    # auto is JSON when piped (CliRunner).
+    assert json.loads(runner.invoke(app, ["metrics"]).stdout)
+
+
+def test_metrics_format_short_alias():
+    r = runner.invoke(app, ["metrics", "-f", "json"])
+    assert r.exit_code == 0, r.output
+    rows = json.loads(r.stdout)
+    assert "accuracy" in {row["name"] for row in rows}
+
+
+def test_metrics_format_text():
+    r = runner.invoke(app, ["metrics", "--format", "text"])
+    assert r.exit_code == 0, r.output
+    assert "accuracy" in r.stdout
+    assert "rmse" in r.stdout
+    assert "[classification/higher]" in r.stdout
+
+
+def test_metrics_invalid_format():
+    r = runner.invoke(app, ["metrics", "--format", "yaml"])
+    assert r.exit_code == 2
+    assert "format must be auto, text or json" in r.output
+    assert "Traceback" not in r.output
+
+
 def test_replay_mismatch_exit_1(tmp_path):
     cfg = write(tmp_path)
     assert runner.invoke(app, ["run", str(cfg), "-q"]).exit_code == 0

@@ -92,6 +92,16 @@ human-readable list. `parameters` is `null` for operators that need config befor
 parameters can be known. `--format text` prints the human-readable list; `auto` (the
 default) is text on a terminal and JSON when piped, as on the other commands.
 
+### `robustera metrics`
+
+Lists the registered evaluation metrics with their task, direction (`higher` or `lower`
+is better) and description.
+
+Takes `--format` (`-f`): with `--format json` it prints a JSON array of objects with
+`name`, `task`, `direction` and `description`. `--format text` prints the human-readable
+list; `auto` (the default) is text on a terminal and JSON when piped, as on the other
+commands.
+
 ### `robustera schema`
 
 Prints the JSON Schema of `report.json`.
