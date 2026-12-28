@@ -12,12 +12,15 @@ All notable changes are documented here. The format follows
 - `robustera operators` takes `--format` (`-f`), like the other commands: `--format json`
   prints a JSON array of operators with their modality, parameters and description.
 - `medae` (median absolute error) metric for regression, parity-tested against scikit-learn.
+- `max_error` (maximum absolute error) metric for regression, parity-tested against scikit-learn.
 - `mcc` (Matthews correlation coefficient) metric for classification, parity-tested against scikit-learn.
 - The setup wizard suggests the label column when a CSV or Parquet file has a column named
   `label`, `target`, `y`, `class` or `outcome`.
 - A weekly post-release workflow installs the published package from PyPI on Linux, macOS
   and Windows with Python 3.10 to 3.14 and runs that release's tests against it.
 - A CI job runs the test suite with every dependency at its lowest allowed version.
+- A test runs every script in `examples/` (marked `slow`), so a new example is checked
+  without being added to the CI workflow by name.
 
 ### Fixed
 - The minimum Typer version is now 0.16. With Typer 0.9 to 0.15, which 0.1.0 allowed,

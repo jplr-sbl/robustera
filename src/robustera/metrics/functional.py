@@ -238,6 +238,10 @@ def mae(y: np.ndarray, yp: np.ndarray) -> float:
     return float(np.mean(np.abs(y - yp)))
 
 
+def max_error(y: np.ndarray, yp: np.ndarray) -> float:
+    return float(np.max(np.abs(y - yp)))
+
+
 def medae(y: np.ndarray, yp: np.ndarray) -> float:
     return float(np.median(np.abs(y - yp)))
 
