@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import time
 import warnings
 from collections.abc import Callable, Mapping
@@ -72,8 +73,35 @@ def validate_envelope(space: ScenarioSpace, envelope: Mapping[str, Any] | None) 
                 f"envelope references unknown dimension {name!r}; dimensions are {space.names}"
             )
         d = space.dim(name)
-        if d.kind != "categorical" and (not isinstance(cond, (list, tuple)) or len(cond) != 2):
+        if d.kind == "categorical":
+            assert d.choices is not None
+            vals = list(cond) if isinstance(cond, (list, tuple)) else [cond]
+            unknown = [v for v in vals if v not in d.choices]
+            if unknown:
+                raise InvalidRunSpecError(
+                    f"envelope for {name!r} names unknown choice(s) {unknown}; "
+                    f"choices are {list(d.choices)}"
+                )
+            continue
+        if not isinstance(cond, (list, tuple)) or len(cond) != 2:
             raise InvalidRunSpecError(f"envelope for {name!r} must be [lo, hi]")
+        try:
+            lo, hi = float(cond[0]), float(cond[1])
+        except (TypeError, ValueError):
+            raise InvalidRunSpecError(
+                f"envelope for {name!r} must be two numbers [lo, hi], got {list(cond)}"
+            ) from None
+        if not (math.isfinite(lo) and math.isfinite(hi)) or lo > hi:
+            raise InvalidRunSpecError(
+                f"envelope for {name!r} must satisfy lo <= hi with finite ends, got {list(cond)}"
+            )
+        assert d.low is not None and d.high is not None
+        tol = 1e-9 * max(1.0, abs(d.low), abs(d.high))
+        if lo < d.low - tol or hi > d.high + tol:
+            raise InvalidRunSpecError(
+                f"envelope for {name!r} is [{lo:g}, {hi:g}], outside the scenario's range "
+                f"[{d.low:g}, {d.high:g}]; widen the scenario's params or narrow the envelope"
+            )
 
 
 MAX_CONFIRM_BOOTSTRAP = 1_000_000

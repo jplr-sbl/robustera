@@ -335,3 +335,69 @@ def test_string_cluster_ids_are_not_features(tmp_path):
     assert "site" not in json.dumps(man["space"])
     assert [f["name"] for f in man["schema"]["features"]] == ["a", "b"]
     assert runner.invoke(app, ["replay", str(tmp_path / "out")]).exit_code == 0
+
+
+def test_envelope_outside_the_scenario_range_is_invalid(tmp_path):
+    """Regression: an envelope wider than the scenario's range was silently clipped."""
+    cases = {
+        "[0.0, 0.9]": "outside the scenario's range",  # space is mcar.rate in [0, 0.8]
+        "[0.5, 0.1]": "lo <= hi",
+        "[0.0, .nan]": "finite",
+        "[a, b]": "two numbers",
+    }
+    for env, msg in cases.items():
+        cfg = write(tmp_path, extra=f"envelope: {{mcar.rate: {env}}}\n")
+        for cmd in ("validate", "run"):
+            r = runner.invoke(app, [cmd, str(cfg), "-q"] if cmd == "run" else [cmd, str(cfg)])
+            assert r.exit_code == 2, (env, cmd, r.output)
+            assert msg in r.output, (env, cmd, r.output)
+    ok = write(tmp_path, extra="envelope: {mcar.rate: [0.0, 0.8]}\n")  # exactly the range
+    assert runner.invoke(app, ["validate", str(ok)]).exit_code == 0
+
+
+def test_compare_writes_to_the_config_output_folder(tmp_path):
+    """Regression: `compare` ignored the config's `output:` and wrote nothing without -o."""
+    body = BASE.replace("THR", "0.5").replace(
+        "model:\n  estimator: LogisticRegression\n  params: {max_iter: 3000}\n"
+        "  preprocess: [SimpleImputer, StandardScaler]\n",
+        "models:\n  lr: {estimator: LogisticRegression, params: {max_iter: 3000},"
+        " preprocess: [SimpleImputer, StandardScaler]}\n"
+        "  tree: {estimator: DecisionTreeClassifier, params: {max_depth: 3, random_state: 0},"
+        " preprocess: [SimpleImputer]}\n",
+    )
+    p = tmp_path / "cmp.yaml"
+    p.write_text(body, encoding="utf-8")
+    r = runner.invoke(app, ["compare", str(p), "--n-scenarios", "3"])
+    assert r.exit_code == 0, r.output
+    assert (tmp_path / "out" / "comparison.json").exists()
+    assert (tmp_path / "out" / "comparison.csv").exists()
+    # without an explicit `output:` nothing is written unless -o is given
+    q = tmp_path / "sub" / "cmp.yaml"
+    q.parent.mkdir()
+    q.write_text(body.replace("output: out\n", ""), encoding="utf-8")
+    assert runner.invoke(app, ["compare", str(q), "--n-scenarios", "3"]).exit_code == 0
+    assert not any((tmp_path / "sub").rglob("comparison.json"))
+
+
+def test_replay_detects_edited_sibling_copies(tmp_path):
+    """Regression: replay verified report.json only, so an edited records.jsonl or
+    manifest.json in the same folder went unnoticed."""
+    cfg = write(tmp_path)
+    assert runner.invoke(app, ["run", str(cfg), "-q"]).exit_code == 0
+    out = tmp_path / "out"
+    r = runner.invoke(app, ["replay", str(out)])
+    assert r.exit_code == 0 and json.loads(r.stdout)["ok"] is True, r.output
+    for name, edit in (
+        ("records.jsonl", lambda t: t.replace('"margin": ', '"margin": 1', 1)),
+        ("manifest.json", lambda t: t.replace('"seed": 1', '"seed": 2', 1)),
+    ):
+        copy = tmp_path / f"copy-{name}"
+        shutil.copytree(out, copy)
+        f = copy / name
+        text = f.read_text(encoding="utf-8")
+        assert edit(text) != text
+        f.write_text(edit(text), encoding="utf-8")
+        r = runner.invoke(app, ["replay", str(copy)])
+        assert r.exit_code == 1, (name, r.output)
+        descs = [m["description"] for m in json.loads(r.stdout)["mismatches"]]
+        assert any(name in d for d in descs), descs

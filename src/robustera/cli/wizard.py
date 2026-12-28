@@ -272,6 +272,16 @@ def clean_score(text: str, base: Path, metric: str) -> float:
 
 
 # --------------------------------------------------------------------------- prompting
+
+LABEL_NAMES = ("label", "target", "y", "class", "outcome")
+
+
+def _guess_label(cols: list[str]) -> str | None:
+    """A suggested label column: a conventionally named one, else None (no default)."""
+    by_lower = {c.lower(): c for c in cols}
+    return next((by_lower[n] for n in LABEL_NAMES if n in by_lower), None)
+
+
 def _say(text: str = "", **style: Any) -> None:
     colour = bool(style) and not os.environ.get("NO_COLOR")
     typer.echo(typer.style(text, **style) if colour else text)
@@ -344,8 +354,11 @@ def ask(config_path: Path) -> Answers:
         p = _path(f"Path to the .{kind} file", (".csv",) if kind == "csv" else (".parquet", ".pq"))
         cols = _csv_columns(p) if kind == "csv" else _parquet_columns(p)
         _say(f"    Columns: {', '.join(safe_text(c) for c in cols)}")
+        guess = _guess_label(cols)
         while True:
-            target = str(typer.prompt("Which column is the label (what the model predicts)?"))
+            target = str(
+                typer.prompt("Which column is the label (what the model predicts)?", default=guess)
+            ).strip()
             if target in cols:
                 break
             _say("    That is not one of the columns above.", fg="red")

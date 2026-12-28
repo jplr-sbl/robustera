@@ -32,7 +32,8 @@ scenarios:
 constraints:
   - {type: linear, coefficients: {missing.rate: 1, noise.scale: 1}, upper: 1.5}
   - {type: forbid, when: {missing.rate: [0.5, 0.6]}, reason: "not a realistic regime"}
-envelope: {missing.rate: [0.0, 0.2]}    # keys are full dimension names (step.param)
+envelope: {missing.rate: [0.0, 0.2]}    # keys are full dimension names (step.param);
+                                        # each range must lie inside the scenario's range
 budget:
   max_evaluations: 100          # search + shrink evaluations
   confirmation_evaluations: 10  # reserved, not part of max_evaluations

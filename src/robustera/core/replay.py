@@ -129,6 +129,49 @@ def _close(a: Any, b: Any, tol: float) -> bool:
     return bool(a == b)
 
 
+def _copy_mismatches(bundle: str | Path) -> list[dict[str, Any]]:
+    """A saved run folder holds the records and the manifest twice: inside ``report.json``
+    and as ``records.jsonl`` / ``manifest.json``. Replay verifies the ``report.json`` copy,
+    so the sibling files must be identical to it, or an edited copy would go unnoticed."""
+    p = Path(bundle)
+    if p.is_dir():
+        p = p / "report.json"
+    if p.name != "report.json" or not p.exists():
+        return []
+    doc = json.loads(p.read_text(encoding="utf-8"))
+    if "records" not in doc or "manifest" not in doc:
+        return []
+    out: list[dict[str, Any]] = []
+    rec_path = p.parent / "records.jsonl"
+    if rec_path.exists():
+        lines = rec_path.read_text(encoding="utf-8").splitlines()
+        sib = [json.loads(line) for line in lines if line.strip()]
+        if sib != doc["records"]:
+            first = next(
+                (i for i, (a, b) in enumerate(zip(sib, doc["records"])) if a != b),
+                min(len(sib), len(doc["records"])),
+            )
+            out.append(
+                {
+                    "index": first,
+                    "phase": "bundle",
+                    "description": "records.jsonl differs from the records in report.json",
+                    "diffs": {"records.jsonl": len(sib), "report.json": len(doc["records"])},
+                }
+            )
+    man_path = p.parent / "manifest.json"
+    if man_path.exists() and json.loads(man_path.read_text(encoding="utf-8")) != doc["manifest"]:
+        out.append(
+            {
+                "index": None,
+                "phase": "bundle",
+                "description": "manifest.json differs from the manifest in report.json",
+                "diffs": {},
+            }
+        )
+    return out
+
+
 def replay(
     bundle: str | Path,
     model: Any,
@@ -198,6 +241,7 @@ def replay(
                 },
             }
         )
+    report.mismatches.extend(_copy_mismatches(bundle))
     stop = (manifest.get("budget") or {}).get("stop_reason")
     replayed: list[EvaluationRecord] = []
     keeps: dict[str, dict[str, Any]] = {}

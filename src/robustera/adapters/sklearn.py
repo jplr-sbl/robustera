@@ -15,8 +15,10 @@ from robustera.core.errors import AdapterError
 
 def _infer_task(est: Any) -> Task:
     et = getattr(est, "_estimator_type", None)
-    if et is None:
-        try:  # sklearn >= 1.6 tags API
+    # sklearn >= 1.6 tags API; only for objects that implement it: on others, sklearn 1.6-1.7
+    # warns (DeprecationWarning) and later versions raise
+    if et is None and hasattr(est, "__sklearn_tags__"):
+        try:
             from sklearn.utils import get_tags
 
             et = get_tags(est).estimator_type

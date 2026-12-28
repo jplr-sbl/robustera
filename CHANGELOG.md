@@ -12,6 +12,35 @@ All notable changes are documented here. The format follows
 - `robustera operators` takes `--format` (`-f`), like the other commands: `--format json`
   prints a JSON array of operators with their modality, parameters and description.
 - `medae` (median absolute error) metric for regression, parity-tested against scikit-learn.
+- `max_error` (maximum absolute error) metric for regression, parity-tested against scikit-learn.
+- `mcc` (Matthews correlation coefficient) metric for classification, parity-tested against scikit-learn.
+- The setup wizard suggests the label column when a CSV or Parquet file has a column named
+  `label`, `target`, `y`, `class` or `outcome`.
+- A weekly post-release workflow installs the published package from PyPI on Linux, macOS
+  and Windows with Python 3.10 to 3.14 and runs that release's tests against it.
+- A CI job runs the test suite with every dependency at its lowest allowed version.
+- A test runs every script in `examples/` (marked `slow`), so a new example is checked
+  without being added to the CI workflow by name.
+
+### Fixed
+- The minimum Typer version is now 0.16. With Typer 0.9 to 0.15, which 0.1.0 allowed,
+  the command line crashed with current Click releases, for example on `robustera --help`.
+  pip keeps an installed Typer that meets the old bound, so this affected existing
+  environments.
+- An envelope wider than the scenario's own range (for example `[0, 9]` for a parameter
+  explored over `[0, 2]`) was silently clipped. It is now a configuration error (exit 2),
+  as are `lo > hi`, non-numeric or non-finite ends, and unknown categorical choices.
+- `robustera compare` ignored the config's `output:` folder and wrote no files unless
+  `--out` was given. It now writes `comparison.json` and `comparison.csv` there.
+- `robustera replay` verified only the copy of the records inside `report.json`. An edited
+  `records.jsonl` or `manifest.json` in the same folder now fails the replay (exit 1).
+- Wrapping a model that is not a scikit-learn estimator no longer triggers a scikit-learn
+  deprecation warning (scikit-learn 1.6 and 1.7).
+
+### Documentation
+- The README describes the pipeline as numbered steps instead of a diagram, so it reads the
+  same on GitHub and on PyPI. The quickstart timing now says "about 10 seconds".
+- SECURITY.md explains how Pillow is used and the Pillow advisories on Python 3.10.
 
 ## [0.1.0] - 2026-12-26
 

@@ -288,7 +288,21 @@ def test_published_schema_is_current_and_validates(result):
 
     path = Path(__file__).resolve().parents[2] / "docs" / "schema" / "report.schema.json"
     committed = json.loads(path.read_text(encoding="utf-8"))
-    assert committed == json.loads(json.dumps(json_schema())), (
+
+    def norm(node):
+        # pydantic < 2.11 leaves out `additionalProperties: true` on open objects; that is
+        # JSON Schema's default, so both spellings describe the same schema
+        if isinstance(node, dict):
+            return {
+                k: norm(v)
+                for k, v in node.items()
+                if not (k == "additionalProperties" and v is True)
+            }
+        if isinstance(node, list):
+            return [norm(v) for v in node]
+        return node
+
+    assert norm(committed) == norm(json.loads(json.dumps(json_schema()))), (
         "regenerate docs/schema/report.schema.json"
     )
     jsonschema.validate(json.loads(result.to_json()), committed)

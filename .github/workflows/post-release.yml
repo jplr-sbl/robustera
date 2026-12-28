@@ -1,0 +1,80 @@
+name: Post-release check
+
+# Installs the published package from PyPI (never the local source) on every supported
+# OS and Python version, then runs that release's test suite and a CLI smoke test against
+# it. Runs on demand and weekly, so a new release of a dependency that breaks Robustera
+# is noticed.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version on PyPI to test (empty: the latest)"
+        required: false
+        default: ""
+  schedule:
+    - cron: "17 5 * * 1"  # Mondays, 05:17 UTC
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - id: v
+        env:
+          REQUESTED: ${{ inputs.version }}
+        run: |
+          v="$REQUESTED"
+          if [ -z "$v" ]; then
+            v=$(curl -fsSL https://pypi.org/pypi/robustera/json | python3 -c "import json,sys; print(json.load(sys.stdin)['info']['version'])")
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "Testing robustera $v from PyPI"
+
+  pypi-install:
+    needs: resolve
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ needs.resolve.outputs.version }}
+      PYTHONUTF8: "0"  # test with the platform's default encoding, as users run it
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: v${{ needs.resolve.outputs.version }}
+      - uses: actions/setup-python@v7
+        with: {python-version: "${{ matrix.python }}"}
+      - name: Remove the source tree, so only the PyPI package can be imported
+        run: rm -rf src
+      - name: Install from PyPI
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --no-cache-dir --index-url https://pypi.org/simple \
+            "robustera[all]==$VERSION" pytest hypothesis jsonschema
+          python -m pip check
+      - name: Check what was installed
+        run: |
+          python - <<'EOF'
+          import importlib.metadata as md, os, robustera
+          assert "site-packages" in robustera.__file__, robustera.__file__
+          assert robustera.__version__ == md.version("robustera") == os.environ["VERSION"]
+          print("robustera", robustera.__version__, "from", robustera.__file__)
+          EOF
+      - name: Run the release's test suite against the installed package
+        run: python -m pytest -q -p no:cacheprovider --ignore=tests/unit/test_text_encoding.py
+      - name: CLI smoke test
+        run: |
+          robustera version
+          robustera validate examples/configs/breast_cancer_hgb.yaml
+          robustera run examples/configs/breast_cancer_hgb.yaml --quiet
+          robustera replay examples/configs/robustera_runs/breast_cancer_hgb

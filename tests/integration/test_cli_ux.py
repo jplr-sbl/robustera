@@ -205,6 +205,11 @@ def test_wizard_helpers():
         import yaml
 
         assert yaml.safe_load(_flow(v)) == v
+    from robustera.cli.wizard import _guess_label
+
+    assert _guess_label(["a", "b", "Label"]) == "Label"
+    assert _guess_label(["x", "target", "y"]) == "target"  # first conventional name wins
+    assert _guess_label(["a", "b"]) is None
 
 
 def test_config_text_is_valid_for_every_scenario_kind(tmp_path):

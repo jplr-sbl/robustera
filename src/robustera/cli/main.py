@@ -402,7 +402,12 @@ def _validate(config: Path, trust_model: bool, allow_import: bool, out_fmt: str)
 @app.command(rich_help_panel="More")
 def compare(
     config: Path = typer.Argument(..., exists=True, dir_okay=False, help="YAML run config."),
-    out: Path | None = typer.Option(None, "--out", "-o", help="Write comparison.json/.csv here."),
+    out: Path | None = typer.Option(
+        None,
+        "--out",
+        "-o",
+        help="Write comparison.json/.csv here (default: the config's output folder, if set).",
+    ),
     n_scenarios: int = typer.Option(16, help="Scenarios to compare the models on."),
     trust_model: bool = typer.Option(False, help="Allow hash-pinned pickle models."),
     allow_import: bool = typer.Option(False, help="Allow importing model factories."),
@@ -433,12 +438,15 @@ def compare(
             clusters=data.clusters,
         )
         doc = res.to_dict()
-        if out is not None:
-            out.mkdir(parents=True, exist_ok=True)
-            (out / "comparison.json").write_text(
+        target = out
+        if target is None and "output" in cfg.model_fields_set:
+            target = p["base"] / cfg.output  # resolved like `run`: next to the config
+        if target is not None:
+            target.mkdir(parents=True, exist_ok=True)
+            (target / "comparison.json").write_text(
                 json.dumps(doc, indent=2, default=str), encoding="utf-8"
             )
-            (out / "comparison.csv").write_text(res.to_csv(), encoding="utf-8")
+            (target / "comparison.csv").write_text(res.to_csv(), encoding="utf-8")
         typer.echo(json.dumps(doc["summary"], indent=2))
         return EXIT_PASS
 

@@ -34,6 +34,7 @@ def test_label_metrics(case):
     yp = cls[p.argmax(1)]
     assert abs(F.accuracy(y, yp) - M.accuracy_score(y, yp)) < TOL
     assert abs(F.balanced_accuracy(y, yp) - M.balanced_accuracy_score(y, yp)) < TOL
+    assert abs(F.mcc(y, yp) - M.matthews_corrcoef(y, yp)) < TOL
     for avg in ("macro", "weighted"):
         ref = M.f1_score(y, yp, average=avg, zero_division=0)
         assert abs(F.f1(y, yp, cls, average=avg) - ref) < TOL
@@ -68,6 +69,7 @@ def test_regression_metrics(n, seed):
     y = rng.normal(size=n)
     yp = y + rng.normal(scale=0.5, size=n)
     assert abs(F.mae(y, yp) - M.mean_absolute_error(y, yp)) < TOL
+    assert abs(F.max_error(y, yp) - M.max_error(y, yp)) < TOL
     assert abs(F.medae(y, yp) - M.median_absolute_error(y, yp)) < TOL
     assert abs(F.rmse(y, yp) - np.sqrt(M.mean_squared_error(y, yp))) < TOL
     assert abs(F.r2(y, yp) - M.r2_score(y, yp)) < TOL

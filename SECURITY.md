@@ -27,3 +27,12 @@ privileges, as any Python code does. The controls above protect the CLI and file
 ## Supported versions
 
 Security fixes go to the latest minor release.
+
+## Dependencies
+
+Robustera does not pin its dependencies to exact versions; keep them up to date with
+your usual tooling (for example `pip install -U robustera[all]` or Dependabot). The
+optional `[vision]` extra uses Pillow only to JPEG-encode and decode image arrays that
+Robustera generated itself in memory; it never opens image files supplied by a user.
+Pillow releases from 13.0 onward need Python 3.11 or later, so on Python 3.10 the
+newest available Pillow may carry advisories that are fixed only for newer Pythons.

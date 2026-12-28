@@ -78,8 +78,10 @@ Exit 0 when everything reproduced, 1 on any mismatch, 2 on an error.
 
 Compares two or more models (the config's `models` list; the first is the reference) on
 the clean data plus a fixed Sobol design of scenarios. Each scenario gets a paired
-bootstrap test, Holm-corrected. Options: `-o, --out`, `--n-scenarios` (default 16),
-`--trust-model`, `--allow-import`. Exit 0 when the comparison ran.
+bootstrap test, Holm-corrected. The summary is printed; `comparison.json` and
+`comparison.csv` are written to `-o, --out`, or to the config's `output:` folder when the
+config sets one. Other options: `--n-scenarios` (default 16), `--trust-model`,
+`--allow-import`. Exit 0 when the comparison ran.
 
 ### `robustera operators`
 

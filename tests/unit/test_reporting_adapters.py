@@ -89,8 +89,11 @@ def test_sklearn_adapter_errors():
         def predict(self, X):
             return np.zeros(len(X))
 
-    with pytest.raises(AdapterError, match="cannot infer task"):
-        SklearnAdapter(Duck())
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        with pytest.raises(AdapterError, match="cannot infer task"):
+            SklearnAdapter(Duck())
+    assert not caught, [str(w.message) for w in caught]  # no sklearn tag warnings
     with pytest.raises(AdapterError, match="classes_"):
         SklearnAdapter(Duck(), task="classification")
     with pytest.raises(AdapterError, match="unsupported task"):
