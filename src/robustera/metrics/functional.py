@@ -51,6 +51,21 @@ def balanced_accuracy(y: np.ndarray, yp: np.ndarray) -> float:
     return float(np.mean(tp / true))
 
 
+def mcc(y: np.ndarray, yp: np.ndarray) -> float:
+    """Matthews correlation coefficient (binary and multiclass, sklearn convention)."""
+    labels = np.union1d(np.unique(y), np.unique(yp))
+    tp, pred, true = confusion_counts(y, yp, labels)
+    c = float(np.sum(tp))
+    s = float(len(y))
+    t_sum = float(np.sum(true * pred))
+    cov_ytyp = c * s - t_sum
+    cov_ypyp = s * s - float(np.sum(pred * pred))
+    cov_ytty = s * s - float(np.sum(true * true))
+    if cov_ypyp == 0.0 or cov_ytty == 0.0:
+        return 0.0
+    return float(cov_ytyp / np.sqrt(cov_ypyp * cov_ytty))
+
+
 def f1(
     y: np.ndarray,
     yp: np.ndarray,

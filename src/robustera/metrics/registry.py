@@ -125,6 +125,15 @@ _BUILTIN = [
         worst=0.0,
         best=1.0,
     ),
+    MetricDef(
+        "mcc",
+        "classification",
+        "higher",
+        lambda c: F.mcc(_y(c), c.y_pred),
+        worst=-1.0,
+        best=1.0,
+        description="Matthews correlation coefficient.",
+    ),
     MetricDef("f1_macro", "classification", "higher", _f1("macro"), worst=0.0, best=1.0),
     MetricDef("f1_weighted", "classification", "higher", _f1("weighted"), worst=0.0, best=1.0),
     MetricDef(
