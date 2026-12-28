@@ -12,6 +12,7 @@ All notable changes are documented here. The format follows
 - `robustera operators` takes `--format` (`-f`), like the other commands: `--format json`
   prints a JSON array of operators with their modality, parameters and description.
 - `medae` (median absolute error) metric for regression, parity-tested against scikit-learn.
+- `max_error` (maximum absolute error) metric for regression, parity-tested against scikit-learn.
 - The setup wizard suggests the label column when a CSV or Parquet file has a column named
   `label`, `target`, `y`, `class` or `outcome`.
 - A weekly post-release workflow installs the published package from PyPI on Linux, macOS
