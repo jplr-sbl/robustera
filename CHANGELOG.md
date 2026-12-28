@@ -14,6 +14,8 @@ All notable changes are documented here. The format follows
 - `medae` (median absolute error) metric for regression, parity-tested against scikit-learn.
 - `max_error` (maximum absolute error) metric for regression, parity-tested against scikit-learn.
 - `mcc` (Matthews correlation coefficient) metric for classification, parity-tested against scikit-learn.
+- `robustera metrics` lists the registered metrics with their task, direction and description,
+  with `--format auto|text|json` like `robustera operators`.
 - The setup wizard suggests the label column when a CSV or Parquet file has a column named
   `label`, `target`, `y`, `class` or `outcome`.
 - A weekly post-release workflow installs the published package from PyPI on Linux, macOS
